@@ -28,9 +28,13 @@
 
 \- Python 3.9+
 
-\- scapy
+\- scapy (установить через терминал):
+```
+python -m pip install -r requirements.txt
+```
 
-\- Npcap
+\- Npcap (установить вручную):
+https://npcap.com/#download
 
 
 
