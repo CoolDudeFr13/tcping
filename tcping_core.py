@@ -61,7 +61,7 @@ def ping_once(host: str, port: int, timeout: float):
     pkt = IP(dst=host) / TCP(dport=port, flags="S")
     start = time.perf_counter()
     try:
-        reply = sr1(pkt, timeout=timeout, verbose=0)
+        reply = sr1(pkt, timeout=timeout, verbose=0, chainCC=True)
     except Exception as e:
         raise PingError(str(e)) from e
     rtt_ms = (time.perf_counter() - start) * 1000.0
@@ -70,6 +70,6 @@ def ping_once(host: str, port: int, timeout: float):
         return None
     if reply.haslayer(TCP):
         tcp = reply.getlayer(TCP)
-        if (tcp.flags & 0x12) == 0x12 or (tcp.flags & 0x14) == 0x14:
+        if (tcp.flags & 0x12) == 0x12:
             return rtt_ms
     return None
