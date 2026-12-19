@@ -6,8 +6,10 @@
 
 import socket
 import time
+import requests
 
 from scapy.all import IP, TCP, sr1
+from scapy.layers.inet6 import IPv6
 
 
 class PingError(Exception):
@@ -45,20 +47,27 @@ class PingStats:
         return sum(self.rtts) / len(self.rtts) if self.rtts else None
 
 
-def resolve_ipv4(host: str) -> str:
-    """Резолвит host в IPv4. Бросает ValueError при неудаче"""
+def resolve_host(host: str, ipv6: bool = False) -> str:
+    """Резолвит host в IPv4 или IPv6. Бросает ValueError при неудаче."""
+    family = socket.AF_INET6 if ipv6 else socket.AF_INET
     try:
-        return socket.gethostbyname(host)
+        infos = socket.getaddrinfo(host, None, family, socket.SOCK_STREAM)
+        return infos[0][4][0]
     except socket.gaierror as e:
         raise ValueError(f"не удалось разрешить {host!r}: {e}") from e
 
 
-def ping_once(host: str, port: int, timeout: float):
-    """Один SYN-пинг.
-    Возвращает RTT в мс при SYN/ACK или RST/ACK, иначе None (таймаут)
-    Бросает PingError при системной ошибке отправки
-    """
-    pkt = IP(dst=host) / TCP(dport=port, flags="S")
+def make_syn_packet(host: str, port: int, ipv6: bool = False):
+    """Собирает SYN-пакет для IPv4 или IPv6."""
+    if ipv6:
+        return IPv6(dst=host) / TCP(dport=port, flags="S")
+    return IP(dst=host) / TCP(dport=port, flags="S")
+
+
+def ping_once(host: str, port: int, timeout: float,
+              debug: bool = False, ipv6: bool = False):
+    """Один SYN-пинг. Возвращает RTT в мс при SYN/ACK, иначе None."""
+    pkt = make_syn_packet(host, port, ipv6=ipv6)
     start = time.perf_counter()
     try:
         reply = sr1(pkt, timeout=timeout, verbose=0, chainCC=True)
@@ -67,9 +76,30 @@ def ping_once(host: str, port: int, timeout: float):
     rtt_ms = (time.perf_counter() - start) * 1000.0
 
     if reply is None:
+        if debug:
+            print(f"[debug] {host}:{port} — ответа нет")
         return None
+
     if reply.haslayer(TCP):
         tcp = reply.getlayer(TCP)
-        if (tcp.flags & 0x12) == 0x12:
+        flags = int(tcp.flags)
+        if debug:
+            print(f"[debug] {host}:{port} — TCP flags=0x{flags:02x}")
+        if (flags & 0x12) == 0x12:
             return rtt_ms
+        return None
+
+    if debug:
+        print(f"[debug] {host}:{port} — ответ без TCP-слоя")
     return None
+
+
+def http_check(url: str, timeout: float):
+    """Возвращает (status_code, rtt_ms) или (None, None) при ошибке"""
+    start = time.perf_counter()
+    try:
+        r = requests.get(url, timeout=timeout)
+        rtt_ms = (time.perf_counter() - start) * 1000.0
+        return r.status_code, rtt_ms
+    except requests.RequestException:
+        return None, None
