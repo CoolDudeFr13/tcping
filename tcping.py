@@ -87,7 +87,7 @@ def http_ping(host, port, timeout, debug=False, ipv6=False):
         url = f"http://{host}:{port}/"
     status, rtt = http_check(url, timeout)
     if debug:
-        print(f"[debug] HTTP GET {url} → status={status}, rtt={rtt}")
+        print(f"[debug] HTTP GET {url} - status={status}, rtt={rtt}")
     if status is not None and 200 <= status < 400:
         return rtt
     return None

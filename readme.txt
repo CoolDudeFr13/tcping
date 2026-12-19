@@ -17,6 +17,11 @@ TCPING — TCP ping через SYN/ACK
 - Остановка в бесконечном режиме по Ctrl-C с выводом статистики.
 - Справка: tcping.py -h / --help.
 
+- Debug-режим (-d/--debug): печатать детали пакетов.
+- HTTP-режим (--http): проверка URL (2xx/3xx = успех).
+- Несколько целей (--targets): host:port,host:port,...
+- Поддержка IPv6 (-6/--ipv6).
+
 ТРЕБОВАНИЯ
 - Python 3.9+
 - scapy (установить через терминал):
@@ -33,6 +38,11 @@ python -m pip install -r requirements.txt
     -c, --count      Кол-во пингов, 0 = бесконечно (по умолчанию 4)
     -t, --timeout    Таймаут одного пинга, сек (по умолчанию 1.0)
     -i, --interval   Интервал между пингами, сек (по умолчанию 1.0)
+
+    -d, --debug      Debug-режим
+    --http           HTTP-режим
+    --targets        Список целей через запятую; IPv6: [::1]:80
+    -6, --ipv6       Использовать IPv6
 
 ПРИМЕРЫ (Windows, терминал PyCharm, PyCharm запущен от администратора)
 1) 4 пинга на локальный хост:
@@ -52,6 +62,16 @@ python -m pip install -r requirements.txt
 
 6) Справка:
       python tcping.py -h
+
+
+7) Debug на закрытом порту:
+     python tcping.py 127.0.0.1 -p 12345 -c 1 -d
+8) HTTP-режим:
+     python tcping.py example.com -p 80 --http -c 3
+9) Несколько целей:
+     python tcping.py --targets 8.8.8.8:53,1.1.1.1:443 -c 2
+10) IPv6:
+     python tcping.py ::1 -p 80 -c 3 -6
 
 ЗАПУСК ТЕСТОВ С ПОКРЫТИЕМ
     python -m pytest --cov=tcping_core --cov=tcping --cov-report=term-missing
