@@ -98,7 +98,7 @@ def http_check(url: str, timeout: float):
     """Возвращает (status_code, rtt_ms) или (None, None) при ошибке"""
     start = time.perf_counter()
     try:
-        r = requests.get(url, timeout=timeout)
+        r = requests.get(url, timeout=timeout, allow_redirects=False)
         rtt_ms = (time.perf_counter() - start) * 1000.0
         return r.status_code, rtt_ms
     except requests.RequestException:

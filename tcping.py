@@ -148,18 +148,21 @@ def main(argv=None) -> int:
 
     exit_code = 0
     for host, port in targets:
-        try:
-            target_ip = resolve_host(host, ipv6=args.ipv6)
-        except ValueError as e:
-            print(f"Ошибка: {e}", file=sys.stderr)
-            exit_code = 2
-            continue
+        if args.http:
+            target = host
+        else:
+            try:
+                target = resolve_host(host, ipv6=args.ipv6)
+            except ValueError as e:
+                print(f"Ошибка: {e}", file=sys.stderr)
+                exit_code = 2
+                continue
 
         if args.targets:
             print(f"--- {host}:{port} ---")
 
         try:
-            stats = run(target_ip, port, args.count, args.timeout, args.interval,
+            stats = run(target, port, args.count, args.timeout, args.interval,
                         ping_func=ping_func, debug=args.debug, ipv6=args.ipv6)
         except PingError as e:
             print(f"Ошибка отправки пакета: {e}", file=sys.stderr)
